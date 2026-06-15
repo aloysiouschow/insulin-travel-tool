@@ -42,36 +42,36 @@
         <h3>1. Travel Details</h3>
         
         <form id="travel-form">
-          <!-- Origin Country & Offset -->
+          <!-- Origin City -->
           <div class="form-group">
-            <label for="origin-country">Country of Origin</label>
-            <select id="origin-country">
-              <!-- Dynamically populated, with a default selection -->
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="origin-offset">Origin Time Zone Offset (UTC)</label>
-            <select id="origin-offset">
-              <!-- Dynamically populated with offsets -12 to +14 -->
-            </select>
+            <label for="origin-city">City of Origin</label>
+            <input type="text" id="origin-city" list="origin-cities-list" placeholder="Search departure city (e.g. Singapore, London...)" required autocomplete="off">
+            <datalist id="origin-cities-list"></datalist>
             <span class="timezone-preview" id="origin-time-preview"></span>
           </div>
 
-          <!-- Destination Country & Offset -->
-          <div class="form-group">
-            <label for="dest-country">Destination Country</label>
-            <select id="dest-country">
-              <!-- Dynamically populated -->
+          <!-- Custom Origin Offset (Hidden by default, shown if city is unlisted) -->
+          <div class="form-group" id="origin-custom-offset-container" style="display: none;">
+            <label for="origin-offset">Origin Time Zone Offset (UTC) — Custom City</label>
+            <select id="origin-offset">
+              <!-- Dynamically populated with offsets -12 to +14 -->
             </select>
           </div>
 
+          <!-- Destination City -->
           <div class="form-group">
-            <label for="dest-offset">Destination Time Zone Offset (UTC)</label>
-            <select id="dest-offset">
-              <!-- Dynamically populated -->
-            </select>
+            <label for="dest-city">City of Destination</label>
+            <input type="text" id="dest-city" list="dest-cities-list" placeholder="Search arrival city (e.g. London, New York...)" required autocomplete="off">
+            <datalist id="dest-cities-list"></datalist>
             <span class="timezone-preview" id="dest-time-preview"></span>
+          </div>
+
+          <!-- Custom Destination Offset (Hidden by default, shown if city is unlisted) -->
+          <div class="form-group" id="dest-custom-offset-container" style="display: none;">
+            <label for="dest-offset">Destination Time Zone Offset (UTC) — Custom City</label>
+            <select id="dest-offset">
+              <!-- Dynamically populated with offsets -12 to +14 -->
+            </select>
           </div>
 
           <!-- Departure local time -->

@@ -1,35 +1,59 @@
 // app.js
 // Interactive Travel Insulin Adjustment logic and DOM controller.
 
-// 1. Comprehensive list of countries and their typical timezone offsets (in hours)
-const countryPresets = [
-  { name: "Singapore", offset: 8 },
-  { name: "United Kingdom", offset: 1 },
-  { name: "Australia (Sydney)", offset: 10 },
-  { name: "Australia (Perth)", offset: 8 },
-  { name: "India", offset: 5.5 },
-  { name: "United Arab Emirates", offset: 4 },
-  { name: "Saudi Arabia", offset: 3 },
-  { name: "South Africa", offset: 2 },
-  { name: "Germany", offset: 2 },
-  { name: "France", offset: 2 },
-  { name: "Italy", offset: 2 },
-  { name: "Japan", offset: 9 },
-  { name: "South Korea", offset: 9 },
-  { name: "Thailand", offset: 7 },
-  { name: "Vietnam", offset: 7 },
-  { name: "Indonesia (Jakarta)", offset: 7 },
-  { name: "Philippines", offset: 8 },
-  { name: "New Zealand", offset: 12 },
-  { name: "USA (Eastern)", offset: -5 },
-  { name: "USA (Central)", offset: -6 },
-  { name: "USA (Mountain)", offset: -7 },
-  { name: "USA (Pacific)", offset: -8 },
-  { name: "Canada (Eastern)", offset: -5 },
-  { name: "Canada (Pacific)", offset: -8 },
-  { name: "Brazil (Brasilia)", offset: -3 },
-  { name: "Argentina", offset: -3 },
-  { name: "Custom (Select Offset)", offset: 0 }
+// 1. Comprehensive list of major international cities and their typical timezone offsets (in hours)
+const citiesDatabase = [
+  { name: "Singapore", country: "Singapore", offset: 8 },
+  { name: "London", country: "United Kingdom", offset: 1 },
+  { name: "Sydney", country: "Australia", offset: 10 },
+  { name: "Melbourne", country: "Australia", offset: 10 },
+  { name: "Perth", country: "Australia", offset: 8 },
+  { name: "Tokyo", country: "Japan", offset: 9 },
+  { name: "Seoul", country: "South Korea", offset: 9 },
+  { name: "New Delhi", country: "India", offset: 5.5 },
+  { name: "Mumbai", country: "India", offset: 5.5 },
+  { name: "Dubai", country: "United Arab Emirates", offset: 4 },
+  { name: "Riyadh", country: "Saudi Arabia", offset: 3 },
+  { name: "Johannesburg", country: "South Africa", offset: 2 },
+  { name: "Cape Town", country: "South Africa", offset: 2 },
+  { name: "Berlin", country: "Germany", offset: 2 },
+  { name: "Paris", country: "France", offset: 2 },
+  { name: "Rome", country: "Italy", offset: 2 },
+  { name: "Bangkok", country: "Thailand", offset: 7 },
+  { name: "Hanoi", country: "Vietnam", offset: 7 },
+  { name: "Ho Chi Minh City", country: "Vietnam", offset: 7 },
+  { name: "Jakarta", country: "Indonesia", offset: 7 },
+  { name: "Manila", country: "Philippines", offset: 8 },
+  { name: "Auckland", country: "New Zealand", offset: 12 },
+  { name: "Wellington", country: "New Zealand", offset: 12 },
+  { name: "New York", country: "United States", offset: -5 },
+  { name: "Los Angeles", country: "United States", offset: -8 },
+  { name: "Chicago", country: "United States", offset: -6 },
+  { name: "Denver", country: "United States", offset: -7 },
+  { name: "San Francisco", country: "United States", offset: -8 },
+  { name: "Seattle", country: "United States", offset: -8 },
+  { name: "Boston", country: "United States", offset: -5 },
+  { name: "Miami", country: "United States", offset: -5 },
+  { name: "Toronto", country: "Canada", offset: -5 },
+  { name: "Vancouver", country: "Canada", offset: -8 },
+  { name: "Montreal", country: "Canada", offset: -5 },
+  { name: "Brasilia", country: "Brazil", offset: -3 },
+  { name: "Rio de Janeiro", country: "Brazil", offset: -3 },
+  { name: "Buenos Aires", country: "Argentina", offset: -3 },
+  { name: "Hong Kong", country: "Hong Kong", offset: 8 },
+  { name: "Taipei", country: "Taiwan", offset: 8 },
+  { name: "Beijing", country: "China", offset: 8 },
+  { name: "Shanghai", country: "China", offset: 8 },
+  { name: "Cairo", country: "Egypt", offset: 3 },
+  { name: "Nairobi", country: "Kenya", offset: 3 },
+  { name: "Moscow", country: "Russia", offset: 3 },
+  { name: "Istanbul", country: "Turkey", offset: 3 },
+  { name: "Athens", country: "Greece", offset: 3 },
+  { name: "Madrid", country: "Spain", offset: 2 },
+  { name: "Zurich", country: "Switzerland", offset: 2 },
+  { name: "Amsterdam", country: "Netherlands", offset: 2 },
+  { name: "Honolulu", country: "United States", offset: -10 },
+  { name: "Anchorage", country: "United States", offset: -9 }
 ];
 
 // Helper to format offsets nicely, e.g. "+08:00" or "-05:00"
@@ -43,10 +67,41 @@ function formatOffsetString(offset) {
   return `UTC ${sign}${hoursStr}:${minsStr}`;
 }
 
+// Helper to generate canonical string name for search datalist option
+function getCityCanonicalName(city) {
+  return `${city.name}, ${city.country} (${formatOffsetString(city.offset)})`;
+}
+
+// Helper to find a city matching the input string
+function findCityByInput(inputValue) {
+  if (!inputValue) return null;
+  const trimmed = inputValue.trim().toLowerCase();
+  
+  // 1. Exact match against canonical name
+  let found = citiesDatabase.find(c => getCityCanonicalName(c).toLowerCase() === trimmed);
+  if (found) return found;
+
+  // 2. Match against "City, Country"
+  found = citiesDatabase.find(c => `${c.name}, ${c.country}`.toLowerCase() === trimmed);
+  if (found) return found;
+
+  // 3. Match against just "City"
+  found = citiesDatabase.find(c => c.name.toLowerCase() === trimmed);
+  if (found) return found;
+
+  return null;
+}
+
 // 2. DOM Elements
-const originCountrySelect = document.getElementById("origin-country");
+const originCityInput = document.getElementById("origin-city");
+const destCityInput = document.getElementById("dest-city");
+const originCitiesDatalist = document.getElementById("origin-cities-list");
+const destCitiesDatalist = document.getElementById("dest-cities-list");
+
+const originCustomOffsetContainer = document.getElementById("origin-custom-offset-container");
+const destCustomOffsetContainer = document.getElementById("dest-custom-offset-container");
+
 const originOffsetSelect = document.getElementById("origin-offset");
-const destCountrySelect = document.getElementById("dest-country");
 const destOffsetSelect = document.getElementById("dest-offset");
 
 const originTimePreview = document.getElementById("origin-time-preview");
@@ -73,22 +128,22 @@ const printItinerarySummary = document.getElementById("print-itinerary-summary")
 
 let currentStrategy = "A"; // Default to Strategy A: 24h Interval
 
-// 3. Populate selectors
+// 3. Populate selectors & datalists
 function initializeSelectors() {
-  // Populate country selects
-  countryPresets.forEach((c, idx) => {
-    const optOrig = document.createElement("option");
-    optOrig.value = idx;
-    optOrig.textContent = `${c.name} (${formatOffsetString(c.offset)})`;
-    originCountrySelect.appendChild(optOrig);
+  // Populate datalists
+  citiesDatabase.forEach(city => {
+    const canonical = getCityCanonicalName(city);
+    
+    const optionOrig = document.createElement("option");
+    optionOrig.value = canonical;
+    originCitiesDatalist.appendChild(optionOrig);
 
-    const optDest = document.createElement("option");
-    optDest.value = idx;
-    optDest.textContent = `${c.name} (${formatOffsetString(c.offset)})`;
-    destCountrySelect.appendChild(optDest);
+    const optionDest = document.createElement("option");
+    optionDest.value = canonical;
+    destCitiesDatalist.appendChild(optionDest);
   });
 
-  // Populate numeric offset selectors (-12 to +14 in 0.5 increments)
+  // Populate numeric custom offset selectors (-12 to +14 in 0.5 increments)
   for (let offset = -12; offset <= 14; offset += 0.5) {
     const optOrig = document.createElement("option");
     optOrig.value = offset;
@@ -101,15 +156,15 @@ function initializeSelectors() {
     destOffsetSelect.appendChild(optDest);
   }
 
-  // Set default values (Singapore to UK)
-  const defaultOriginIdx = countryPresets.findIndex(c => c.name === "Singapore");
-  const defaultDestIdx = countryPresets.findIndex(c => c.name === "United Kingdom");
+  // Set default values (Singapore to London)
+  const defaultOrigin = citiesDatabase.find(c => c.name === "Singapore");
+  const defaultDest = citiesDatabase.find(c => c.name === "London");
 
-  originCountrySelect.value = defaultOriginIdx;
-  originOffsetSelect.value = countryPresets[defaultOriginIdx].offset;
+  originCityInput.value = getCityCanonicalName(defaultOrigin);
+  originOffsetSelect.value = defaultOrigin.offset;
 
-  destCountrySelect.value = defaultDestIdx;
-  destOffsetSelect.value = countryPresets[defaultDestIdx].offset;
+  destCityInput.value = getCityCanonicalName(defaultDest);
+  destOffsetSelect.value = defaultDest.offset;
 
   // Set default flight dates: Today at 10:00 SGT, arriving Today at 16:00 BST
   const now = new Date();
@@ -119,46 +174,74 @@ function initializeSelectors() {
   arrivalInput.value = `${dateStr}T16:00`;
 }
 
-// 4. Update Timezone Previews & Handle Synced Selection
-function updateTimezonePreviews() {
-  const originOffset = parseFloat(originOffsetSelect.value);
-  const destOffset = parseFloat(destOffsetSelect.value);
+// 4. Update Timezone Previews based on City inputs
+function updateTimezones() {
+  const originCity = findCityByInput(originCityInput.value);
+  const destCity = findCityByInput(destCityInput.value);
 
-  originTimePreview.textContent = `Home Offset: ${formatOffsetString(originOffset)}`;
-  destTimePreview.textContent = `Destination Offset: ${formatOffsetString(destOffset)}`;
+  // Handle origin city match
+  if (originCity) {
+    originCustomOffsetContainer.style.display = "none";
+    originOffsetSelect.value = originCity.offset;
+    originTimePreview.textContent = `Offset: ${formatOffsetString(originCity.offset)}`;
+  } else {
+    // Unlisted custom city: show custom offset selector
+    originCustomOffsetContainer.style.display = "block";
+    const manualOffset = parseFloat(originOffsetSelect.value);
+    originTimePreview.textContent = `Offset: ${formatOffsetString(manualOffset)} (Custom)`;
+  }
+
+  // Handle destination city match
+  if (destCity) {
+    destCustomOffsetContainer.style.display = "none";
+    destOffsetSelect.value = destCity.offset;
+    destTimePreview.textContent = `Offset: ${formatOffsetString(destCity.offset)}`;
+  } else {
+    // Unlisted custom city: show custom offset selector
+    destCustomOffsetContainer.style.display = "block";
+    const manualOffset = parseFloat(destOffsetSelect.value);
+    destTimePreview.textContent = `Offset: ${formatOffsetString(manualOffset)} (Custom)`;
+  }
 }
 
-// Handle country preset change
-originCountrySelect.addEventListener("change", () => {
-  const selectedIdx = parseInt(originCountrySelect.value);
-  const country = countryPresets[selectedIdx];
-  if (country.name !== "Custom (Select Offset)") {
-    originOffsetSelect.value = country.offset;
+// Event listeners for city search autocomplete formatting (on blur)
+originCityInput.addEventListener("blur", () => {
+  const city = findCityByInput(originCityInput.value);
+  if (city) {
+    originCityInput.value = getCityCanonicalName(city);
   }
-  updateTimezonePreviews();
+  updateTimezones();
   recalculate();
 });
 
-destCountrySelect.addEventListener("change", () => {
-  const selectedIdx = parseInt(destCountrySelect.value);
-  const country = countryPresets[selectedIdx];
-  if (country.name !== "Custom (Select Offset)") {
-    destOffsetSelect.value = country.offset;
+destCityInput.addEventListener("blur", () => {
+  const city = findCityByInput(destCityInput.value);
+  if (city) {
+    destCityInput.value = getCityCanonicalName(city);
   }
-  updateTimezonePreviews();
+  updateTimezones();
   recalculate();
 });
 
-// User manually tweaking offset shifts country selection to Custom
+// React instantly to input changes on city search
+originCityInput.addEventListener("input", () => {
+  updateTimezones();
+  recalculate();
+});
+
+destCityInput.addEventListener("input", () => {
+  updateTimezones();
+  recalculate();
+});
+
+// User manually tweaking custom offset dropdowns
 originOffsetSelect.addEventListener("change", () => {
-  originCountrySelect.value = countryPresets.findIndex(c => c.name === "Custom (Select Offset)");
-  updateTimezonePreviews();
+  updateTimezones();
   recalculate();
 });
 
 destOffsetSelect.addEventListener("change", () => {
-  destCountrySelect.value = countryPresets.findIndex(c => c.name === "Custom (Select Offset)");
-  updateTimezonePreviews();
+  updateTimezones();
   recalculate();
 });
 
@@ -228,11 +311,14 @@ function recalculate() {
   summaryAdjustment.textContent = requiresAdjustment ? "Required" : "Not Needed";
   summaryAdjustment.className = `value ${requiresAdjustment ? "warning-color" : ""}`;
 
-  // Printable itinerary summary updates
-  const origName = countryPresets[originCountrySelect.value].name;
-  const destName = countryPresets[destCountrySelect.value].name;
+  // Print itinerary summary updates
+  const originCityMatch = findCityByInput(originCityInput.value);
+  const destCityMatch = findCityByInput(destCityInput.value);
+  const originDisplayName = originCityMatch ? originCityMatch.name : (originCityInput.value || "Departure City");
+  const destDisplayName = destCityMatch ? destCityMatch.name : (destCityInput.value || "Arrival City");
+
   printItinerarySummary.innerHTML = `
-    <strong>Itinerary:</strong> ${origName} (${formatOffsetString(originOffset)}) to ${destName} (${formatOffsetString(destOffset)}) | 
+    <strong>Itinerary:</strong> ${originDisplayName} (${formatOffsetString(originOffset)}) to ${destDisplayName} (${formatOffsetString(destOffset)}) | 
     <strong>Flight:</strong> ${departureLocal.replace('T', ' ')} (Home Local) &rarr; ${arrivalLocal.replace('T', ' ')} (Local Destination) | 
     <strong>Dose:</strong> ${usualDose} Units of Basal Insulin (Usually at ${usualTime})
   `;
@@ -296,7 +382,6 @@ function recalculate() {
     // Adjustment is REQUIRED (>= 5 zones)
     if (currentStrategy === "A") {
       // Regimen A: 24h intervals + Gradual Shifting
-      const directionWord = tzDifference < 0 ? "Westward" : "Eastward";
       const shiftWord = tzDifference < 0 ? "later" : "earlier";
       const intervalHour = tzDifference < 0 ? "25 hours" : "23 hours";
       
@@ -345,7 +430,6 @@ function recalculate() {
       buildGradualShiftTable(dose1_utc, tzDifference, usualDose, usualTime, destOffset, originOffset);
     } else {
       // Regimen B: 1/2 TDD Reset
-      const directionWord = tzDifference < 0 ? "Westward (longer day)" : "Eastward (shorter day)";
       
       if (tzDifference < 0) {
         // Westward
@@ -599,9 +683,8 @@ function buildGradualShiftTable(dose1_utc, tzDifference, usualDose, usualTime, d
 // 7. Initialize and start
 document.addEventListener("DOMContentLoaded", () => {
   initializeSelectors();
-  updateTimezonePreviews();
+  updateTimezones();
   recalculate();
-
 
   // Load checklist state from localStorage if available
   const checklistIds = ["check-insulin", "check-watches", "check-letter", "check-hypo", "check-monitoring"];
