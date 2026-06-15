@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insulin Travel Adjuster - Basal Insulin Timezone Calculator</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✈️</text></svg>">
+</head>
+<body>
+
+  <!-- Printable Header (Visible only when printing) -->
+  <div class="print-header">
+    <h1>Personalized Insulin Travel Schedule</h1>
+    <p id="print-itinerary-summary">Itinerary details and flight plan.</p>
+  </div>
+
+  <header>
+    <h1>Insulin Travel Adjuster</h1>
+    <p>Calculate your daily basal insulin injection schedule across multiple time zones</p>
+  </header>
+
+  <main>
+    <!-- Non-Dismissible Safety Warning -->
+    <div class="safety-warning">
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <div>
+        <h4>Critical Medical Advice Reminder</h4>
+        <p>This interactive scheduler is an educational planning aid based on standard clinical guidelines. <strong>It does not replace professional medical advice.</strong> Individual insulin requirements and sensitivities vary. You MUST discuss your travel itinerary and this schedule with your endocrinologist or diabetes educator before implementing it.</p>
+      </div>
+    </div>
+
+    <!-- Dashboard layout grid -->
+    <div class="dashboard-grid">
+      
+      <!-- LEFT COLUMN: Inputs & Flight Info -->
+      <section class="glass-panel form-section">
+        <h3>1. Travel Details</h3>
+        
+        <form id="travel-form">
+          <!-- Origin Country & Offset -->
+          <div class="form-group">
+            <label for="origin-country">Country of Origin</label>
+            <select id="origin-country">
+              <!-- Dynamically populated, with a default selection -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="origin-offset">Origin Time Zone Offset (UTC)</label>
+            <select id="origin-offset">
+              <!-- Dynamically populated with offsets -12 to +14 -->
+            </select>
+            <span class="timezone-preview" id="origin-time-preview"></span>
+          </div>
+
+          <!-- Destination Country & Offset -->
+          <div class="form-group">
+            <label for="dest-country">Destination Country</label>
+            <select id="dest-country">
+              <!-- Dynamically populated -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="dest-offset">Destination Time Zone Offset (UTC)</label>
+            <select id="dest-offset">
+              <!-- Dynamically populated -->
+            </select>
+            <span class="timezone-preview" id="dest-time-preview"></span>
+          </div>
+
+          <!-- Departure local time -->
+          <div class="form-group">
+            <label for="departure-time">Departure Date & Time (Home Local Time)</label>
+            <input type="datetime-local" id="departure-time" required>
+          </div>
+
+          <!-- Arrival local time -->
+          <div class="form-group">
+            <label for="arrival-time">Arrival Date & Time (Destination Local Time)</label>
+            <input type="datetime-local" id="arrival-time" required>
+          </div>
+
+          <h3>2. Insulin Details</h3>
+
+          <!-- Usual daily basal dose -->
+          <div class="form-group">
+            <label for="usual-dose">Usual Basal Insulin Daily Dose (Units)</label>
+            <input type="number" id="usual-dose" min="1" max="200" value="20" required>
+          </div>
+
+          <!-- Usual local time of injection -->
+          <div class="form-group">
+            <label for="usual-time">Usual Time of Injection (Home Local Time)</label>
+            <input type="time" id="usual-time" value="22:00" required>
+          </div>
+        </form>
+
+        <!-- Dynamic Flight Summary card -->
+        <div class="summary-panel">
+          <h4>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 2 2 22"/><path d="M2 2h20v20"/>
+            </svg>
+            Flight Summary
+          </h4>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="label">Flight Duration</div>
+              <div class="value" id="summary-duration">-</div>
+            </div>
+            <div class="summary-item">
+              <div class="label">Time Zone Shift</div>
+              <div class="value" id="summary-shift">-</div>
+            </div>
+            <div class="summary-item">
+              <div class="label">Direction</div>
+              <div class="value" id="summary-direction">-</div>
+            </div>
+            <div class="summary-item">
+              <div class="label">Adjustment</div>
+              <div class="value" id="summary-adjustment">-</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Interactive Calculations Schedule -->
+      <section class="glass-panel results-section">
+        <div class="results-header">
+          <h3>3. Adjustments Schedule</h3>
+          <div class="tabs-container">
+            <button class="tab-btn active" id="tab-option-a">Option A: 24h Interval</button>
+            <button class="tab-btn" id="tab-option-b">Option B: 1/2 TDD Reset</button>
+          </div>
+        </div>
+
+        <!-- Strategy explanation text -->
+        <div class="strategy-description" id="strategy-explanation">
+          <!-- Populated by JS based on selection and timezone difference -->
+        </div>
+
+        <!-- Dynamic timeline schedule -->
+        <div class="timeline" id="timeline-container">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Subsequent gradual shift table (Only for Option A when adjustment required) -->
+        <div id="gradual-shift-container" style="display: none;">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Preparation checklist and tips -->
+        <div class="checklist-section">
+          <h3>✈️ Essential Packing & Safety Checklist</h3>
+          <div class="checklist-item">
+            <input type="checkbox" id="check-insulin" checked>
+            <label for="check-insulin"><strong>Carry-on Insulin:</strong> Keep all insulin, needles, syringes/pens in your carry-on bag. Never check them in (extreme cargo temperatures can freeze and destroy insulin).</label>
+          </div>
+          <div class="checklist-item">
+            <input type="checkbox" id="check-watches" checked>
+            <label for="check-watches"><strong>Dual Watches:</strong> Bring 2 watches. Keep Watch 1 on Home Time to follow this schedule in-flight. Adjust Watch 2 to Destination Time upon arrival.</label>
+          </div>
+          <div class="checklist-item">
+            <input type="checkbox" id="check-letter">
+            <label for="check-letter"><strong>Medical Travel Letter:</strong> Bring a letter signed by your doctor explaining your need for insulin, needles, and monitoring devices to satisfy airport security.</label>
+          </div>
+          <div class="checklist-item">
+            <input type="checkbox" id="check-hypo">
+            <label for="check-hypo"><strong>Hypo Treatments:</strong> Pack fast-acting glucose (jelly beans, glucose tablets, fruit juice) and snacks (biscuits) in your hand luggage to treat low blood sugars immediately.</label>
+          </div>
+          <div class="checklist-item">
+            <input type="checkbox" id="check-monitoring">
+            <label for="check-monitoring"><strong>Glucose Monitoring:</strong> Test your blood glucose frequently during transit (every 4-6 hours), as flight anxiety, timezone shifts, and meal changes disrupt glucose patterns.</label>
+          </div>
+        </div>
+
+        <!-- Print Action Buttons -->
+        <div class="btn-container">
+          <button class="btn btn-secondary" onclick="window.print()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            Print Travel Schedule
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Printable Disclaimer (Visible only when printing) -->
+  <div class="print-disclaimer">
+    <p><strong>Disclaimer:</strong> This schedule is generated automatically for educational purposes based on clinical travel guidelines. Insulin dosage adjustments are highly patient-specific. The patient must verify this schedule with their medical doctor or diabetes management team prior to departure.</p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

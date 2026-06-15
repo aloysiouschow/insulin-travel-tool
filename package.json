@@ -1,0 +1,13 @@
+{
+  "name": "insulin-travel-tool",
+  "version": "1.0.0",
+  "description": "Interactive travel insulin adjustment calculator.",
+  "main": "index.html",
+  "scripts": {
+    "dev": "http-server . -p 5173",
+    "start": "http-server . -p 5173"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
