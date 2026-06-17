@@ -507,6 +507,79 @@ function recalculate() {
 
   strategyExplanation.innerHTML = strategyHtml;
 
+  // --- Render Visualizer ---
+  const visualizerContainer = document.getElementById("visualizer-container");
+  if (visualizerContainer) {
+    const visStart = depUTC - 12 * 60 * 60 * 1000;
+    const visEnd = arrUTC + 24 * 60 * 60 * 1000;
+    const visSpan = visEnd - visStart;
+
+    const pDep = ((depUTC - visStart) / visSpan) * 100;
+    const pArr = ((arrUTC - visStart) / visSpan) * 100;
+
+    const originCityMatch = findCityByInput(originCityInput.value);
+    const destCityMatch = findCityByInput(destCityInput.value);
+    const originDisplayName = originCityMatch ? originCityMatch.name : (originCityInput.value || "Departure");
+    const destDisplayName = destCityMatch ? destCityMatch.name : (destCityInput.value || "Arrival");
+
+    const origCode = originDisplayName.slice(0, 3).toUpperCase();
+    const destCode = destDisplayName.slice(0, 3).toUpperCase();
+
+    let visHtml = `
+      <!-- Base timeline track -->
+      <div style="position: absolute; top: 30px; left: 0; right: 0; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; z-index: 1;"></div>
+      
+      <!-- Flight path highlights -->
+      <div style="position: absolute; top: 30px; left: ${pDep}%; width: ${pArr - pDep}%; height: 6px; background: linear-gradient(90deg, var(--color-accent-highlight), var(--color-accent-primary)); transform: translateY(-1px); border-radius: 3px; z-index: 2; box-shadow: 0 0 12px rgba(6,182,212,0.35);"></div>
+      
+      <!-- Departure Pin -->
+      <div style="position: absolute; top: 30px; left: ${pDep}%; transform: translate(-50%, -50%); z-index: 3; text-align: center; pointer-events: none;">
+        <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent-highlight); border: 2px solid var(--bg-main); box-shadow: 0 0 8px var(--color-accent-highlight);"></div>
+        <div style="font-size: 0.65rem; font-weight: 700; color: var(--text-primary); margin-top: 1.2rem; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${origCode}</div>
+      </div>
+
+      <!-- Arrival Pin -->
+      <div style="position: absolute; top: 30px; left: ${pArr}%; transform: translate(-50%, -50%); z-index: 3; text-align: center; pointer-events: none;">
+        <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent-primary); border: 2px solid var(--bg-main); box-shadow: 0 0 8px var(--color-accent-primary);"></div>
+        <div style="font-size: 0.65rem; font-weight: 700; color: var(--text-primary); margin-top: 1.2rem; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${destCode}</div>
+      </div>
+    `;
+
+    // Render Dose pins
+    schedule.forEach(item => {
+      if (item.utc >= visStart && item.utc <= visEnd) {
+        const pDose = ((item.utc - visStart) / visSpan) * 100;
+        
+        let doseColor = "var(--color-accent-highlight)";
+        if (item.percent === 50) doseColor = "var(--color-warning)";
+        
+        const doseStatus = getStatus(item.utc);
+        const activeOffset = doseStatus === "At Home" ? originOffset : destOffset;
+        const doseLocalTime = item.utc + activeOffset * 60 * 60 * 1000;
+        const doseTimeStr = new Date(doseLocalTime).toISOString().slice(11, 16);
+
+        let badgeText = "D2";
+        if (item.title.includes("0")) badgeText = "D0";
+        else if (item.title.toLowerCase().includes("transition")) badgeText = "Trans";
+        else if (item.title.includes("1")) badgeText = "D1";
+
+        const tooltip = `${item.title}: ${item.dose} U (${item.percent}%) at ${doseTimeStr} (${doseStatus})`;
+
+        visHtml += `
+          <div style="position: absolute; top: 30px; left: ${pDose}%; transform: translate(-50%, -50%); z-index: 4; text-align: center; cursor: pointer;" title="${tooltip}">
+            <div style="font-size: 0.6rem; font-weight: 700; color: ${doseColor}; margin-bottom: 1rem; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${badgeText}</div>
+            <div style="width: 12px; height: 12px; border-radius: 50%; background: var(--bg-main); border: 2px solid ${doseColor}; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 6px ${doseColor}; transition: transform 0.15s ease;" onmouseover="this.style.transform='scale(1.25)'; this.style.borderColor='var(--text-primary)';" onmouseout="this.style.transform='scale(1)'; this.style.borderColor='${doseColor}';">
+              <div style="width: 4px; height: 4px; border-radius: 50%; background: ${doseColor};"></div>
+            </div>
+            <div style="font-size: 0.55rem; color: var(--text-secondary); margin-top: 1.1rem; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${doseTimeStr}</div>
+          </div>
+        `;
+      }
+    });
+
+    visualizerContainer.innerHTML = visHtml;
+  }
+
   // Render Timeline DOM elements
   timelineContainer.innerHTML = "";
   schedule.forEach(item => {
